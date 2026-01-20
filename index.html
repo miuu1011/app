@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Olive Young Style Ranking</title>
+    
+    <!-- Tailwind CSS (スタイリング用) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- フォント設定 (Google Fonts: Noto Sans JP) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #ffffff;
+        }
+        /* スクロールバー非表示のためのユーティリティ */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .pb-safe {
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <!-- Import Map: Reactやアイコンライブラリをブラウザが直接読み込めるようにする設定 -->
+    <script type="importmap">
+    {
+        "imports": {
+            "react": "https://esm.sh/react@18.2.0",
+            "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+            "lucide-react": "https://esm.sh/lucide-react@0.344.0"
+        }
+    }
+    </script>
+
+    <!-- Babel: JSXコードをブラウザが理解できるJavaScriptに変換するツール -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- アプリケーションのコード -->
+    <script type="text/babel" data-type="module">
+        import React, { useState } from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { Search, ShoppingBag, Menu, Home, Heart, User, Star, ChevronRight, Bell } from 'lucide-react';
+
+        // --- Mock Data ---
+
+        const CATEGORIES = ["すべて", "スキンケア", "メイクアップ", "ボディ＆ヘア", "ヘルスケア"];
+
+        // ダミー画像生成用ヘルパー (カスタム画像がない場合に使用)
+        const getDummyImage = (text, bgColorStr) => {
+            let hex = "f3f4f6"; // default gray-100
+            if (bgColorStr.includes("blue-100")) hex = "dbeafe";
+            if (bgColorStr.includes("blue-50")) hex = "eff6ff";
+            if (bgColorStr.includes("neutral-200")) hex = "e5e5e5";
+            if (bgColorStr.includes("yellow-50")) hex = "fefce8";
+            if (bgColorStr.includes("red-100")) hex = "fee2e2";
+            if (bgColorStr.includes("green-50")) hex = "f0fdf4";
+            if (bgColorStr.includes("pink-100")) hex = "fce7f3";
+            
+            return `https://placehold.co/400x500/${hex}/1f2937?text=${encodeURIComponent(text)}`;
+        };
+
+        const PRODUCTS = [
+            {
+                id: 1,
+                rank: 1,
+                brand: "Torriden",
+                name: "ダイブイン 低分子 ヒアルロン酸 セラム 50ml",
+                price: 2400,
+                originalPrice: 4800,
+                rating: 4.9,
+                reviews: 12540,
+                imageColor: "bg-blue-100",
+                category: "スキンケア",
+                tag: "ベストセラー",
+                customImage: "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=800" 
+            },
+            {
+                id: 2,
+                rank: 2,
+                brand: "ROUND LAB",
+                name: "白樺 水分 サンクリーム 50ml",
+                price: 2800,
+                originalPrice: 3500,
+                rating: 4.8,
+                reviews: 8900,
+                imageColor: "bg-blue-50",
+                category: "スキンケア",
+                tag: "オリヤンPick",
+                customImage: "https://images.unsplash.com/photo-1556228720-1987df6a5e1a?auto=format&fit=crop&q=80&w=800"
+            },
+            {
+                id: 3,
+                rank: 3,
+                brand: "CLIO",
+                name: "キルカバー ザ ニュー ファンウェア クッション",
+                price: 3200,
+                originalPrice: 4200,
+                rating: 4.7,
+                reviews: 6700,
+                imageColor: "bg-neutral-200",
+                category: "メイクアップ",
+                tag: "セール",
+                customImage: "https://images.unsplash.com/photo-1631730486784-5456119f69ae?auto=format&fit=crop&q=80&w=800"
+            },
+            {
+                id: 4,
+                rank: 4,
+                brand: "ma:nyo",
+                name: "ピュア クレンジング オイル 200ml",
+                price: 2900,
+                originalPrice: 3800,
+                rating: 4.9,
+                reviews: 15000,
+                imageColor: "bg-yellow-50",
+                category: "スキンケア",
+                tag: "クリーンビューティー",
+                customImage: "https://images.unsplash.com/photo-1551118932-d79d9e33523c?auto=format&fit=crop&q=80&w=800"
+            },
+            {
+                id: 5,
+                rank: 5,
+                brand: "rom&nd",
+                name: "ジューシー ラスティング ティント 5.5g",
+                price: 1200,
+                originalPrice: 1500,
+                rating: 4.6,
+                reviews: 24000,
+                imageColor: "bg-red-100",
+                category: "メイクアップ",
+                tag: "話題のアイテム",
+                customImage: "https://images.unsplash.com/photo-1571781926291-280553d36603?auto=format&fit=crop&q=80&w=800"
+            },
+            {
+                id: 6,
+                rank: 6,
+                brand: "Anua",
+                name: "ドクダミ 77% スージング トナー 250ml",
+                price: 2500,
+                originalPrice: 3000,
+                rating: 4.7,
+                reviews: 5600,
+                imageColor: "bg-green-50",
+                category: "スキンケア",
+                tag: "",
+                customImage: "https://images.unsplash.com/photo-1608248597279-f99d160bfbc8?auto=format&fit=crop&q=80&w=800"
+            },
+            {
+                id: 7,
+                rank: 7,
+                brand: "fwee",
+                name: "リップ＆チーク ブラーリー プリンポット",
+                price: 1980,
+                originalPrice: 2200,
+                rating: 4.8,
+                reviews: 3200,
+                imageColor: "bg-pink-100",
+                category: "メイクアップ",
+                tag: "新商品",
+                customImage: "https://images.unsplash.com/photo-1620916297397-a4a5402a3c6c?auto=format&fit=crop&q=80&w=800"
+            }
+        ].map(p => ({
+            ...p,
+            image: p.customImage ? p.customImage : getDummyImage(p.brand, p.imageColor)
+        }));
+
+        // --- Components ---
+
+        const Header = () => (
+            <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-gray-100">
+                <div className="max-w-md mx-auto px-4 h-14 flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                        <Menu className="w-6 h-6 text-gray-800" strokeWidth={1.5} />
+                        <h1 className="text-xl font-bold tracking-tighter text-black">OLIVE YOUNG</h1>
+                    </div>
+                    <div className="flex items-center gap-4">
+                        <Search className="w-6 h-6 text-gray-800" strokeWidth={1.5} />
+                        <ShoppingBag className="w-6 h-6 text-gray-800" strokeWidth={1.5} />
+                    </div>
+                </div>
+            </header>
+        );
+
+        const RankingCard = ({ product }) => (
+            <div className="flex-shrink-0 w-40 flex flex-col gap-2 group cursor-pointer">
+                {/* Image Container */}
+                <div className="relative aspect-[4/5] rounded-md overflow-hidden bg-gray-50 border border-gray-100">
+                    {/* Rank Badge */}
+                    <div className="absolute top-0 left-0 bg-black text-white text-lg font-bold w-10 h-10 flex items-center justify-center rounded-br-xl z-10 shadow-sm">
+                        {product.rank}
+                    </div>
+                    
+                    {/* Image with Fallback */}
+                    <div className="w-full h-full bg-gray-50 group-hover:scale-105 transition-transform duration-500">
+                        <img 
+                            src={product.image} 
+                            alt={product.name}
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                                if (e.target.src !== getDummyImage(product.brand, product.imageColor)) {
+                                    e.target.src = getDummyImage(product.brand, product.imageColor);
+                                }
+                            }}
+                        />
+                    </div>
+
+                    {/* Like Button */}
+                    <button className="absolute bottom-2 right-2 p-1.5 rounded-full bg-white/80 backdrop-blur hover:bg-white text-gray-400 hover:text-red-500 transition-colors shadow-sm z-20">
+                        <Heart className="w-4 h-4" />
+                    </button>
+                </div>
+
+                {/* Info */}
+                <div className="flex flex-col gap-1 px-1">
+                    <span className="text-xs font-bold text-gray-500 uppercase tracking-wide">{product.brand}</span>
+                    <h3 className="text-sm font-medium text-gray-900 line-clamp-2 leading-tight min-h-[2.5em]">
+                        {product.name}
+                    </h3>
+                    
+                    <div className="mt-1">
+                        <div className="flex items-baseline gap-2">
+                            <span className="text-lg font-bold text-black">¥{product.price.toLocaleString()}</span>
+                            {product.originalPrice > product.price && (
+                                <span className="text-xs text-gray-400 line-through">¥{product.originalPrice.toLocaleString()}</span>
+                            )}
+                        </div>
+                        <div className="flex items-center gap-1 mt-1">
+                            <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />
+                            <span className="text-xs font-medium text-gray-600">{product.rating}</span>
+                            <span className="text-xs text-gray-400">({(product.reviews / 1000).toFixed(1)}k)</span>
+                        </div>
+                    </div>
+                    
+                    {product.tag && (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                            <span className="inline-block px-1.5 py-0.5 bg-gray-100 text-[10px] font-medium text-gray-600 rounded-sm">
+                                {product.tag}
+                            </span>
+                        </div>
+                    )}
+                </div>
+            </div>
+        );
+
+        const CategoryTab = ({ active, onClick }) => (
+            <div className="sticky top-14 z-40 bg-white border-b border-gray-100">
+                <div className="max-w-md mx-auto overflow-x-auto no-scrollbar">
+                    <div className="flex px-4 items-center h-12 gap-6">
+                        {CATEGORIES.map((cat) => (
+                            <button
+                                key={cat}
+                                onClick={() => onClick(cat)}
+                                className={`whitespace-nowrap text-sm font-medium transition-colors relative h-full flex items-center ${
+                                    active === cat 
+                                        ? "text-black" 
+                                        : "text-gray-400 hover:text-gray-600"
+                                }`}
+                            >
+                                {cat}
+                                {active === cat && (
+                                    <span className="absolute bottom-0 left-0 w-full h-0.5 bg-black" />
+                                )}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+
+        const Navigation = () => (
+            <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 pb-safe z-50">
+                <div className="max-w-md mx-auto h-16 flex items-center justify-between px-6">
+                    <button className="flex flex-col items-center gap-1 text-black">
+                        <Home className="w-6 h-6" strokeWidth={2} />
+                        <span className="text-[10px] font-medium">ホーム</span>
+                    </button>
+                    <button className="flex flex-col items-center gap-1 text-gray-400 hover:text-gray-600 transition-colors">
+                        <Search className="w-6 h-6" strokeWidth={2} />
+                        <span className="text-[10px] font-medium">検索</span>
+                    </button>
+                    <button className="flex flex-col items-center gap-1 text-gray-400 hover:text-gray-600 transition-colors">
+                        <Heart className="w-6 h-6" strokeWidth={2} />
+                        <span className="text-[10px] font-medium">お気に入り</span>
+                    </button>
+                    <button className="flex flex-col items-center gap-1 text-gray-400 hover:text-gray-600 transition-colors">
+                        <User className="w-6 h-6" strokeWidth={2} />
+                        <span className="text-[10px] font-medium">マイページ</span>
+                    </button>
+                </div>
+            </nav>
+        );
+
+        const Banner = () => (
+            <div className="w-full h-48 bg-gray-900 flex items-center justify-center text-white relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-r from-black/50 to-transparent z-10"></div>
+                <div className="z-20 text-center px-4">
+                    <h2 className="text-2xl font-bold tracking-tight mb-2">Olive Young Awards</h2>
+                    <p className="text-gray-300 text-sm">今年最も愛されたアイテムをチェック</p>
+                    <button className="mt-4 px-4 py-2 bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-gray-100 transition-colors">
+                        すべて見る
+                    </button>
+                </div>
+                {/* Abstract decorative circles */}
+                <div className="absolute -right-10 -top-10 w-40 h-40 bg-gray-800 rounded-full blur-3xl opacity-50"></div>
+                <div className="absolute -left-10 -bottom-10 w-40 h-40 bg-gray-700 rounded-full blur-3xl opacity-50"></div>
+            </div>
+        )
+
+        function App() {
+            const [activeCategory, setActiveCategory] = useState("すべて");
+
+            const filteredProducts = activeCategory === "すべて" 
+                ? PRODUCTS 
+                : PRODUCTS.filter(p => p.category === activeCategory);
+
+            return (
+                <div className="min-h-screen bg-white font-sans text-gray-900 pb-20">
+                    <Header />
+                    
+                    <CategoryTab active={activeCategory} onClick={setActiveCategory} />
+
+                    <main className="max-w-md mx-auto">
+                        <Banner />
+
+                        {/* Real-time Ranking Header */}
+                        <div className="px-4 pt-8 pb-4 flex items-center justify-between">
+                            <div>
+                                <h2 className="text-xl font-bold text-black flex items-center gap-2">
+                                    リアルタイムランキング
+                                    <span className="text-xs font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">10:00 更新</span>
+                                </h2>
+                                <p className="text-xs text-gray-400 mt-1">過去1時間の売上・閲覧数ベース</p>
+                            </div>
+                            <button className="text-xs font-medium text-gray-500 flex items-center hover:text-black transition-colors">
+                                もっと見る <ChevronRight className="w-3 h-3" />
+                            </button>
+                        </div>
+
+                        {/* Horizontal Scroll Area */}
+                        <div className="overflow-x-auto pb-8 pt-2 px-4 no-scrollbar">
+                            <div className="flex gap-4 w-max">
+                                {filteredProducts.map((product) => (
+                                    <RankingCard key={product.id} product={product} />
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Featured Section (Vertical Grid for contrast) */}
+                        <div className="px-4 py-6 border-t border-gray-100 bg-gray-50/50">
+                            <div className="flex items-center justify-between mb-4">
+                                <h2 className="text-lg font-bold text-black">新着アイテム</h2>
+                            </div>
+                            
+                            <div className="grid grid-cols-2 gap-4">
+                                {PRODUCTS.slice(0, 4).reverse().map((product) => (
+                                    <div key={`new-${product.id}`} className="bg-white p-3 rounded-lg border border-gray-100">
+                                        {/* Image for New Arrivals */}
+                                        <div className="aspect-square w-full bg-gray-50 rounded-md mb-3 overflow-hidden">
+                                            <img 
+                                                src={product.image} 
+                                                alt={product.name}
+                                                className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+                                                onError={(e) => {
+                                                    if (e.target.src !== getDummyImage(product.brand, product.imageColor)) {
+                                                        e.target.src = getDummyImage(product.brand, product.imageColor);
+                                                    }
+                                                }}
+                                            />
+                                        </div>
+                                        <div className="text-xs text-gray-500 font-bold mb-1">{product.brand}</div>
+                                        <div className="text-sm text-black font-medium line-clamp-1 mb-2">{product.name}</div>
+                                        <div className="text-sm font-bold">¥{product.price.toLocaleString()}</div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </main>
+
+                    <Navigation />
+                </div>
+            );
+        }
+
+        // Reactアプリをマウント
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
